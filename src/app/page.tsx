@@ -1,132 +1,57 @@
-import Link from "next/link";
-
-const features = [
-  {
-    icon: "🎚️",
-    title: "Edytor muzyki",
-    text: "Przycinaj, zmieniaj tempo, głośność i przygotuj swój utwór.",
-    href: "/editor",
-  },
-  {
-    icon: "🎨",
-    title: "Okładki",
-    text: "Dodaj własną grafikę i stwórz wygląd swojego utworu.",
-    href: "/publish",
-  },
-  {
-    icon: "🚀",
-    title: "Publikowanie",
-    text: "Udostępniaj gotowe utwory innym użytkownikom.",
-    href: "/publish",
-  },
-];
-
-export default function Home() {
-  return (
-    <main className="min-h-screen bg-zinc-950 text-white">
-      <section className="relative overflow-hidden px-6 pb-24 pt-20">
-        <div className="absolute left-1/2 top-0 -z-0 h-80 w-80 -translate-x-1/2 rounded-full bg-red-600/20 blur-3xl" />
-
-        <div className="relative z-10 mx-auto max-w-6xl text-center">
-          <div className="inline-flex rounded-full border border-red-500/30 bg-red-500/10 px-4 py-2 text-sm font-medium text-red-400">
-            🎵 Twoja muzyka. Twoje zasady.
-          </div>
-
-          <h1 className="mt-8 text-5xl font-black tracking-tight sm:text-7xl">
-            Twórz.
-            <br />
-            <span className="text-red-500">Edytuj.</span>
-            <br />
-            Publikuj.
-          </h1>
-
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-8 text-zinc-400">
-            EDIT MUSIC to miejsce, w którym możesz edytować swoje utwory,
-            przygotowywać okładki i publikować muzykę.
-          </p>
-
-          <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
-            <Link
-              href="/editor"
-              className="rounded-2xl bg-red-600 px-8 py-4 font-bold transition hover:bg-red-500"
-            >
-              🎧 Zacznij tworzyć
-            </Link>
-
-            <Link
-              href="/discover"
-              className="rounded-2xl border border-zinc-700 bg-zinc-900 px-8 py-4 font-bold transition hover:bg-zinc-800"
-            >
-              🔥 Odkryj muzykę
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="px-6 pb-24">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-8">
-            <p className="text-sm font-semibold uppercase tracking-widest text-red-500">
-              EDIT MUSIC
-            </p>
-
-            <h2 className="mt-2 text-3xl font-bold">
-              Wszystko w jednym miejscu
-            </h2>
-          </div>
-
-          <div className="grid gap-5 md:grid-cols-3">
-            {features.map((feature) => (
-              <Link
-                key={feature.title}
-                href={feature.href}
-                className="group rounded-3xl border border-zinc-800 bg-zinc-900 p-7 transition hover:-translate-y-1 hover:border-red-500/50"
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-800 text-3xl transition group-hover:bg-red-600/20">
-                  {feature.icon}
-                </div>
-
-                <h3 className="mt-6 text-xl font-bold">
-                  {feature.title}
-                </h3>
-
-                <p className="mt-3 leading-7 text-zinc-500">
-                  {feature.text}
-                </p>
-
-                <div className="mt-6 text-sm font-semibold text-red-400">
-                  Otwórz →
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="border-t border-zinc-900 px-6 py-16">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="text-5xl">🎵</div>
-
-          <h2 className="mt-5 text-3xl font-bold">
-            Twoja następna piosenka zaczyna się tutaj.
-          </h2>
-
-          <p className="mt-4 text-zinc-500">
-            Wybierz utwór, otwórz edytor i zacznij tworzyć.
-          </p>
-
-          <Link
-            href="/editor"
-            className="mt-7 inline-block rounded-xl bg-red-600 px-7 py-3 font-semibold hover:bg-red-500"
-          >
-            Otwórz edytor
-          </Link>
-        </div>
-      </section>
-
-      <footer className="border-t border-zinc-900 px-6 py-8 text-center text-sm text-zinc-600">
-        © 2026 EDIT MUSIC
-      </footer>
-    </main>
-  );
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Engine, Scene, ArcRotateCamera, Vector3, HemisphericLight, DirectionalLight, MeshBuilder, StandardMaterial, Color3, TransformNode } from "@babylonjs/core";
+type GameApi={scene:Scene;player:TransformNode;car:TransformNode;camera:ArcRotateCamera};
+export default function Home(){
+ const canvasRef=useRef<HTMLCanvasElement>(null); const apiRef=useRef<GameApi|null>(null);
+ const [started,setStarted]=useState(false),[inCar,setInCar]=useState(false),[notice,setNotice]=useState("Witaj w Kartuzach. Wsiądź do auta i poznaj okolicę."),[place,setPlace]=useState("RYNEK • KARTUZY"),[speed,setSpeed]=useState(0);
+ useEffect(()=>{const canvas=canvasRef.current;if(!canvas)return;const engine=new Engine(canvas,true,{preserveDrawingBuffer:true,stencil:true});const scene=new Scene(engine);scene.clearColor=new Color3(.48,.65,.69).toColor4();
+ const camera=new ArcRotateCamera("camera",Math.PI/2,1.12,15,new Vector3(0,1,0),scene);camera.attachControl(canvas,true);camera.lowerRadiusLimit=7;camera.upperRadiusLimit=24;camera.wheelPrecision=50;
+ const hemi=new HemisphericLight("hemi",new Vector3(0,1,0),scene);hemi.intensity=.85;const sun=new DirectionalLight("sun",new Vector3(-.4,-1,.3),scene);sun.intensity=.7;
+ const mat=(name:string,color:Color3)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=color;return m};
+ const grass=mat("grass",new Color3(.22,.34,.22)),road=mat("road",new Color3(.12,.14,.15)),side=mat("sidewalk",new Color3(.48,.48,.43)),brick=mat("brick",new Color3(.55,.35,.25)),cream=mat("cream",new Color3(.72,.67,.53)),red=mat("red",new Color3(.72,.08,.06)),blue=mat("blue",new Color3(.12,.3,.58)),dark=mat("dark",new Color3(.06,.07,.08)),white=mat("white",new Color3(.88,.87,.79)),green=mat("green",new Color3(.13,.4,.19));
+ const ground=MeshBuilder.CreateGround("terrain",{width:420,height:420},scene);ground.material=grass;
+ const box=(name:string,x:number,z:number,w:number,d:number,h:number,m:StandardMaterial)=>{const b=MeshBuilder.CreateBox(name,{width:w,depth:d,height:h},scene);b.position.set(x,h/2,z);b.material=m;return b};
+ const roadX=box("main road",0,.0,18,420,.12,road);const roadZ=box("cross road",0,0,420,12,.13,road);box("sidewalk north",0,-9,420,2,.16,side);box("sidewalk south",0,9,420,2,.16,side);
+ for(let z=-190;z<210;z+=12)box("road marking",0,z,0.28,5,.02,white);
+ const sign=(label:string,x:number,z:number,color=blue)=>{const post=MeshBuilder.CreateCylinder("sign post",{height:3,diameter:.14},scene);post.position.set(x,1.5,z);post.material=dark;const s=MeshBuilder.CreateBox(label,{width:5,height:1.35,depth:.18},scene);s.position.set(x,3,z);s.material=color;};
+ const building=(label:string,x:number,z:number,w:number,d:number,h:number,m:StandardMaterial)=>{box(label,x,z,w,d,h,m);const roof=box(label+" roof",x,z,w+.3,d+.3,.25,dark);roof.position.y=h+.1;const marker=MeshBuilder.CreateBox(label+" sign",{width:Math.min(w-1,7),height:.8,depth:.16},scene);marker.position.set(x,h*.7,z-d/2-.12);marker.material=white;};
+ // Compact playable town centre and recognizable destination districts.
+ building("RYNEK kamienica", -17,-18,12,9,9,cream);building("RYNEK kamienica",17,-18,12,9,11,brick);building("RYNEK kamienica", -17,18,12,9,8,white);building("RYNEK kamienica",17,18,12,9,10,cream);
+ box("market square",0,0,20,20,.12,side);const fountain=MeshBuilder.CreateCylinder("fountain",{height:1.2,diameter:4},scene);fountain.position.set(0,.65,0);fountain.material=blue;sign("RYNEK • KARTUZY",0,-15,red);
+ // Shops and pizzeria.
+ building("PIZZERIA ITALIANE",35,-20,15,12,6,brick);sign("PIZZERIA ITALIANE",35,-28,red);
+ building("BIEDRONKA 1",-40,-35,20,15,7,white);sign("BIEDRONKA", -40,-44,red);
+ building("BIEDRONKA 2",42,42,20,15,7,white);sign("BIEDRONKA",42,33,red);
+ // cemetery district, marked respectfully as public locations.
+ for(let i=0;i<3;i++){const x=-65+i*15,z=55;box("cemetery wall",x,z,12,12,.45,side);for(let n=0;n<5;n++){const c=MeshBuilder.CreateBox("grave",{width:.65,height:.8,depth:.22},scene);c.position.set(x-4+(n%3)*3,.8,z-3+Math.floor(n/3)*4);c.material=white;}sign("CMENTARZ",x,z-10,dark);}
+ // Roads out to village locations.
+ const roadTo=(x:number,z:number)=>box("connecting road",x/2,z/2,10,Math.sqrt(x*x+z*z),.12,road);
+ roadTo(-115,120);roadTo(120,105);roadTo(0,-155);
+ building("GORECZYNO • WIES", -115,120,18,14,6,cream);sign("GORECZYNO",-115,109,green);
+ building("SOMONINO",120,105,22,18,7,cream);sign("SOMONINO • STACJA",120,94,blue);
+ building("BERNARDYNO",0,-155,18,14,6,cream);sign("BERNARDYNO • PRZYSTANEK",0,-166,blue);
+ // Railway corridor: autonomous shuttle trains on both directions.
+ const railMat=mat("rail",new Color3(.12,.12,.13));for(let x of [-3,3]){const r=MeshBuilder.CreateBox("rail",{width:.18,height:.12,depth:390},scene);r.position.set(x,.12,-30);r.material=railMat;}for(let z=-220;z<170;z+=4){const tie=MeshBuilder.CreateBox("sleeper",{width:8,height:.12,depth:.35},scene);tie.position.set(0,.08,z);tie.material=brick;}
+ const trainMat=mat("train",new Color3(.78,.78,.72));const trains:TransformNode[]=[];for(let i=0;i<2;i++){const t=new TransformNode("train "+i,scene);const body=MeshBuilder.CreateBox("train body",{width:4.5,height:2.5,depth:12},scene);body.parent=t;body.position.y=1.6;body.material=trainMat;const nose=MeshBuilder.CreateBox("train front",{width:4.5,height:1.5,depth:1},scene);nose.parent=t;nose.position.set(0,1.4,6);nose.material=blue;t.position.set(0,0,-160+i*210);trains.push(t);}
+ const player=new TransformNode("player",scene);const torso=MeshBuilder.CreateCapsule("player body",{height:1.8,radius:.42},scene);torso.parent=player;torso.position.y=.95;torso.material=blue;const head=MeshBuilder.CreateSphere("player head",{diameter:.55},scene);head.parent=player;head.position.y=2;head.material=cream;
+ const car=new TransformNode("player car",scene);const chassis=MeshBuilder.CreateBox("car body",{width:2.5,height:1,depth:4.4},scene);chassis.parent=car;chassis.position.y=.8;chassis.material=red;const cabin=MeshBuilder.CreateBox("car cabin",{width:1.9,height:.85,depth:2.1},scene);cabin.parent=car;cabin.position.set(0,1.65,-.25);cabin.material=blue;for(const x of [-1.25,1.25])for(const z of [-1.4,1.4]){const wheel=MeshBuilder.CreateCylinder("wheel",{diameter:.8,height:.3},scene);wheel.parent=car;wheel.position.set(x,.45,z);wheel.rotation.z=Math.PI/2;wheel.material=dark;}car.position.set(6,0,8);
+ sign("KARTUZY",0,80,green);sign("SOMONINO",100,110,blue);sign("GDAŃSK →",0,-205,blue);
+ player.position.set(0,0,6);camera.lockedTarget=player;
+ apiRef.current={scene,player,car,camera};const keys=new Set<string>();let carMode=false,velocity=0;
+ const down=(e:KeyboardEvent)=>{keys.add(e.key.toLowerCase());if(e.key===" "||e.key.startsWith("Arrow"))e.preventDefault();};const up=(e:KeyboardEvent)=>keys.delete(e.key.toLowerCase());window.addEventListener("keydown",down);window.addEventListener("keyup",up);
+ scene.onBeforeRenderObservable.add(()=>{const dt=Math.min(engine.getDeltaTime()/1000,.05);const target=carMode?car:player;let forward=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0);let turn=(keys.has("a")||keys.has("arrowleft")?1:0)-(keys.has("d")||keys.has("arrowright")?1:0);
+ if(carMode){velocity+=(forward*20-velocity*2.5)*dt;car.rotation.y+=turn*dt*(1+Math.abs(velocity)*.08);car.position.x+=Math.sin(car.rotation.y)*velocity*dt;car.position.z+=Math.cos(car.rotation.y)*velocity*dt;player.position.copyFrom(car.position);setSpeed(Math.round(Math.abs(velocity)*3.6));}
+ else{const dir=new Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y));player.rotation.y+=turn*2.2*dt;if(forward){player.position.addInPlace(dir.scale(forward*7*dt));}setSpeed(0);}
+ camera.lockedTarget=target.position.add(new Vector3(0,1,0));const nearest=Vector3.Distance(target.position,new Vector3(0,0,0));setPlace(nearest<35?"RYNEK • KARTUZY":Vector3.Distance(target.position,new Vector3(-115,0,120))<28?"GORĘCZYNO":Vector3.Distance(target.position,new Vector3(120,0,105))<28?"SOMONINO":Vector3.Distance(target.position,new Vector3(0,0,-155))<28?"BERNARDYNO":"KASZUBY • OKOLICE");
+ trains.forEach((t,i)=>{t.position.z+=dt*(i===0?22:-22);if(t.position.z>180)t.position.z=-210;if(t.position.z< -210)t.position.z=180;});
+ });
+ engine.runRenderLoop(()=>scene.render());const resize=()=>engine.resize();window.addEventListener("resize",resize);
+ (window as any).__gtaActions={toggleCar:()=>{const d=Vector3.Distance(player.position,car.position);if(carMode){carMode=false;player.position.x+=3;setInCar(false);setNotice("Wysiadłeś z samochodu.");}else if(d<6){carMode=true;setInCar(true);setNotice("Prowadzisz samochód. WASD / strzałki.");}else setNotice("Podejdź bliżej czerwonego samochodu.");},boardTrain:()=>{const d=Vector3.Distance(player.position,new Vector3(120,0,105));if(d<20){setNotice("Wsiadasz w Somoninie. Podróż pasażerska: Somonino → Kartuzy.");player.position.set(0,0,6);setPlace("KARTUZY • STACJA");}else setNotice("Do pociągu pasażerskiego można wsiąść tylko na stacji Somonino.");}};
+ return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("resize",resize);engine.dispose();};},[]);
+ const action=(name:string)=>{const a=(window as any).__gtaActions;if(a?.[name])a[name]();};
+ return <main className="relative h-screen w-screen overflow-hidden bg-[#101817]"><canvas ref={canvasRef} className="absolute inset-0 h-full w-full outline-none"/>
+ {!started&&<div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-5 backdrop-blur-sm"><div className="w-full max-w-xl border border-white/15 bg-[#111817]/95 p-8 shadow-2xl"><div className="text-xs font-bold tracking-[.35em] text-red-400">KASZUBY • POLSKA</div><h1 className="mt-3 text-5xl font-black uppercase leading-none" style={{fontFamily:"'Barlow Condensed',sans-serif"}}>Grand Theft<br/><span className="text-red-500">Kartuzy</span></h1><p className="mt-4 max-w-md text-sm leading-6 text-zinc-300">Otwarty świat inspirowany Kartuzami. Wskakuj do auta, odkrywaj okolicę i sprawdź pierwszą wersję miasta.</p><button onClick={()=>setStarted(true)} className="mt-7 bg-red-600 px-8 py-4 text-sm font-black tracking-widest hover:bg-red-500">ROZPOCZNIJ GRĘ ▶</button><p className="mt-5 text-xs text-zinc-500">Prototyp 0.1 • Świat w budowie</p></div></div>}
+ {started&&<><div className="pointer-events-none absolute left-5 top-5 rounded-xl border border-white/10 bg-black/55 px-4 py-3 backdrop-blur"><div className="text-[10px] font-bold tracking-[.25em] text-red-400">GRAND THEFT AUTO</div><div className="text-xl font-black tracking-wide">KARTUZY</div><div className="mt-1 text-[10px] text-zinc-300">{place}</div></div><div className="pointer-events-none absolute right-5 top-5 rounded-xl border border-white/10 bg-black/55 px-4 py-3 text-right backdrop-blur"><div className="text-[10px] tracking-widest text-zinc-400">PRĘDKOŚĆ</div><div className="text-3xl font-black tabular-nums">{speed}<span className="ml-1 text-xs text-zinc-400">KM/H</span></div></div><div className="absolute bottom-5 left-5 max-w-sm rounded-xl border border-white/10 bg-black/65 px-4 py-3 text-sm text-zinc-200 backdrop-blur">{notice}<div className="mt-1 text-[10px] text-zinc-400">WASD / STRZAŁKI • E: AUTO • T: POCIĄG</div></div><div className="absolute bottom-5 right-5 flex gap-2"><button onClick={()=>action("toggleCar")} className="rounded-lg bg-red-600 px-4 py-3 text-xs font-bold">E • {inCar?"WYSIĄDŹ":"AUTO"}</button><button onClick={()=>action("boardTrain")} className="rounded-lg bg-sky-700 px-4 py-3 text-xs font-bold">T • POCIĄG</button><button onClick={()=>setStarted(false)} className="rounded-lg bg-black/70 px-4 py-3 text-xs font-bold">MENU</button></div></>}
+ </main>;
 }
