@@ -10,10 +10,35 @@ export default function Home(){
  const hemi=new HemisphericLight("hemi",new Vector3(0,1,0),scene);hemi.intensity=.85;const sun=new DirectionalLight("sun",new Vector3(-.4,-1,.3),scene);sun.intensity=.7;
  const mat=(name:string,color:Color3)=>{const m=new StandardMaterial(name,scene);m.diffuseColor=color;return m};
  const grass=mat("grass",new Color3(.22,.34,.22)),road=mat("road",new Color3(.12,.14,.15)),side=mat("sidewalk",new Color3(.48,.48,.43)),brick=mat("brick",new Color3(.55,.35,.25)),cream=mat("cream",new Color3(.72,.67,.53)),red=mat("red",new Color3(.72,.08,.06)),blue=mat("blue",new Color3(.12,.3,.58)),dark=mat("dark",new Color3(.06,.07,.08)),white=mat("white",new Color3(.88,.87,.79)),green=mat("green",new Color3(.13,.4,.19));
- const ground=MeshBuilder.CreateGround("terrain",{width:420,height:420},scene);ground.material=grass;
+ const ground=MeshBuilder.CreateGround("terrain",{width:1900,height:1900},scene);ground.material=grass;
  const box=(name:string,x:number,z:number,w:number,d:number,h:number,m:StandardMaterial)=>{const b=MeshBuilder.CreateBox(name,{width:w,depth:d,height:h},scene);b.position.set(x,h/2,z);b.material=m;return b};
- const roadX=box("main road",0,.0,18,420,.12,road);const roadZ=box("cross road",0,0,420,12,.13,road);box("sidewalk north",0,-9,420,2,.16,side);box("sidewalk south",0,9,420,2,.16,side);
- for(let z=-190;z<210;z+=12)box("road marking",0,z,0.28,5,.02,white);
+ // Real street geometry is loaded from OpenStreetMap instead of the invented plus-shaped road grid.
+ const geoScale=.035, mapLat=54.334, mapLon=18.197;
+ const project=(lat:number,lon:number)=>new Vector3((lon-mapLon)*111320*Math.cos(mapLat*Math.PI/180)*geoScale,0,-(lat-mapLat)*111320*geoScale);
+ const osmStatus=MeshBuilder.CreateGround("osm loading marker",{width:2,height:2},scene);osmStatus.position.y=.04;osmStatus.material=side;
+ const loadOsm=async()=>{
+   const query='[out:json][timeout:25];(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)$"](54.25,18.05,54.40,18.32);way["building"](54.25,18.05,54.40,18.32););out geom;';
+   const endpoints=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+   let data:any=null;
+   for(const endpoint of endpoints){try{const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:"data="+encodeURIComponent(query)});if(!response.ok)continue;data=await response.json();break;}catch{}}
+   if(!data?.elements?.length){setNotice("Nie udało się pobrać mapy OpenStreetMap. Sprawdź połączenie internetowe.");return;}
+   const roadWidths:Record<string,number>={motorway:9,trunk:8,primary:7,secondary:6,tertiary:5,unclassified:4,residential:3.6,living_street:3,service:2.4};
+   for(const way of data.elements){
+     const points=(way.geometry||[]).map((p:any)=>project(p.lat,p.lon));
+     if(points.length<2)continue;
+     if(way.tags?.highway){
+       const width=(roadWidths[way.tags.highway]||3)*geoScale*3;
+       const left:Vector3[]=[],right:Vector3[]=[];
+       for(let i=0;i<points.length;i++){const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];const dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;left.push(new Vector3(points[i].x-dz/len*width/2,.055,points[i].z+dx/len*width/2));right.push(new Vector3(points[i].x+dz/len*width/2,.055,points[i].z-dx/len*width/2));}
+       const mesh=MeshBuilder.CreateRibbon("OSM road "+way.id,{pathArray:[left,right],sideOrientation:MeshBuilder.DOUBLESIDE},scene);mesh.material=road;
+     }else if(way.tags?.building&&points.length>=4){
+       const xs=points.map(p=>p.x),zs=points.map(p=>p.z),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),w=maxX-minX,d=maxZ-minZ;
+       if(w>.12&&d>.12&&w<28&&d<28){const b=MeshBuilder.CreateBox("OSM building "+way.id,{width:w,depth:d,height:2.8+((Number(way.id)%4)*.35)},scene);b.position.set((minX+maxX)/2,1.4+(Number(way.id)%4)*.175,(minZ+maxZ)/2);b.material=Number(way.id)%3===0?cream:Number(way.id)%3===1?brick:white;}
+     }
+   }
+   osmStatus.dispose();setNotice("Załadowano rzeczywistą sieć ulic i obrysy budynków z OpenStreetMap.");
+ };
+ void loadOsm();
  const sign=(label:string,x:number,z:number,color=blue)=>{const post=MeshBuilder.CreateCylinder("sign post",{height:3,diameter:.14},scene);post.position.set(x,1.5,z);post.material=dark;const s=MeshBuilder.CreateBox(label,{width:5,height:1.35,depth:.18},scene);s.position.set(x,3,z);s.material=color;};
  const building=(label:string,x:number,z:number,w:number,d:number,h:number,m:StandardMaterial)=>{box(label,x,z,w,d,h,m);const roof=box(label+" roof",x,z,w+.3,d+.3,.25,dark);roof.position.y=h+.1;const marker=MeshBuilder.CreateBox(label+" sign",{width:Math.min(w-1,7),height:.8,depth:.16},scene);marker.position.set(x,h*.7,z-d/2-.12);marker.material=white;};
  // Compact playable town centre and recognizable destination districts.
@@ -27,7 +52,7 @@ export default function Home(){
  for(let i=0;i<3;i++){const x=-65+i*15,z=55;box("cemetery wall",x,z,12,12,.45,side);for(let n=0;n<5;n++){const c=MeshBuilder.CreateBox("grave",{width:.65,height:.8,depth:.22},scene);c.position.set(x-4+(n%3)*3,.8,z-3+Math.floor(n/3)*4);c.material=white;}sign("CMENTARZ",x,z-10,dark);}
  // Roads out to village locations.
  const roadTo=(x:number,z:number)=>{const r=box("connecting road",x/2,z/2,10,Math.sqrt(x*x+z*z),.12,road);r.rotation.y=-Math.atan2(x,z);return r;};
- roadTo(-115,120);roadTo(120,105);roadTo(0,-155);
+ // Real roads are supplied by the OpenStreetMap layer above.
  building("GORECZYNO • WIES", -115,120,18,14,6,cream);sign("GORECZYNO",-115,109,green);
  building("SOMONINO",120,105,22,18,7,cream);sign("SOMONINO • STACJA",120,94,blue);
  building("BERNARDYNO",0,-155,18,14,6,cream);sign("BERNARDYNO • PRZYSTANEK",0,-166,blue);
@@ -95,7 +120,7 @@ export default function Home(){
  waypoint.position.x=waypointTarget.x;waypoint.position.z=waypointTarget.z;waypoint.position.y=2.5+Math.sin(performance.now()/260)*.6;
  });
  // Proximity-based world streaming (render culling): keep terrain and major roads as a continuous backbone, while distant props/buildings are disabled outside the active bubble. This reduces draw work; geometry remains resident in memory in this first pass.
- let streamClock=0; const activeRadius=155; const keepVisible=new Set(["terrain","main road","cross road","sidewalk north","sidewalk south","connecting road"]);
+ let streamClock=0; const activeRadius=850; const keepVisible=new Set(["terrain"]);
  const streamCandidates=scene.meshes.filter(mesh=>!keepVisible.has(mesh.name)&&!mesh.name.startsWith("train body")&&!mesh.name.startsWith("train front")&&!mesh.name.startsWith("player ")&&!mesh.name.startsWith("car "));
  const belongsToActor=(mesh:any)=>{let p=mesh.parent;while(p){if(["player","player car","train 0","train 1"].includes(p.name))return true;p=p.parent;}return false;};
  const staticCandidates=streamCandidates.filter(mesh=>!belongsToActor(mesh)&&!mesh.name.startsWith("traffic ")&&!mesh.name.startsWith("pedestrian ")&&!mesh.name.startsWith("mission waypoint"));
