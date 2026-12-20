@@ -47,10 +47,10 @@ export default function Home(){
  for(let i=0;i<6;i++){const p=new TransformNode("pedestrian "+i,scene);const body=MeshBuilder.CreateCapsule("pedestrian body "+i,{height:1.65,radius:.32},scene);body.parent=p;body.position.y=.85;body.material=[cream,red,blue,green,white,brick][i];const h=MeshBuilder.CreateSphere("pedestrian head "+i,{diameter:.42},scene);h.parent=p;h.position.y=1.8;h.material=cream;p.position.set(-24+i*9,0,28+(i%2)*7);pedestrians.push(p);}
  // A visible mission beacon points toward the active story destination.
  const waypoint=MeshBuilder.CreateCylinder("mission waypoint",{height:5,diameter:.7},scene);waypoint.material=red;waypoint.position.y=2.5;
+ const houseX=72,houseZ=-72;
  const waypointTargets=[new Vector3(houseX,0,houseZ),new Vector3(35,0,-20),new Vector3(120,0,105)];
 
 // Residential district: a fictionalized "Szkolna 6" safehouse for Mirka and Harold.
- const houseX=72,houseZ=-72;
  building("SZKOLNA 6 • DOM MIRKI I HAROLDA",houseX,houseZ,22,18,7,cream);
  sign("SZKOLNA 6",houseX,houseZ-11,green);
  // Mirka and Harold: recognizable story characters waiting outside their home.
